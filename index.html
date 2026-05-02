@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OMC Master – El juego de los conceptos</title>
+<!--
+╔══════════════════════════════════════════════════════════════════════╗
+║  OMC MASTER – JUEGO EDUCATIVO DE CONCEPTOS OMC                       ║
+║  Versión 1.0                                                          ║
+╠══════════════════════════════════════════════════════════════════════╣
+║  CÓMO EJECUTAR:                                                       ║
+║  1. Guarda este archivo como juego_omc.html                           ║
+║  2. Ábrelo con cualquier navegador (Chrome, Firefox, Edge, Safari)    ║
+║  3. ¡Listo! No necesitas internet ni instalar nada.                   ║
+╠══════════════════════════════════════════════════════════════════════╣
+║  CÓMO AGREGAR O EDITAR CONCEPTOS:                                     ║
+║  → Busca la sección "BASE DE DATOS DE CONCEPTOS" más abajo           ║
+║  → Cada concepto tiene este formato:                                  ║
+║    { termino: "Nombre", definicion: "La definición aquí",             ║
+║      categoria: "gatt", palabrasClave: ["palabra1","palabra2"] }      ║
+║  → Las palabrasClave son las ideas que se evaluarán en la respuesta   ║
+╚══════════════════════════════════════════════════════════════════════╝
+-->
+<style>
+  /* ─── VARIABLES DE DISEÑO ─────────────────────────────────────── */
+  :root {
+    --bg:       #0a0a14;
+    --bg2:      #111122;
+    --bg3:      #1a1a2e;
+    --border:   #2a2a4a;
+    --gold:     #f0c040;
+    --gold2:    #ffd700;
+    --blue:     #4488ff;
+    --green:    #44dd88;
+    --red:      #ff4466;
+    --orange:   #ff8844;
+    --purple:   #aa66ff;
+    --text:     #e8e8f0;
+    --text2:    #9999bb;
+    --font-title: 'Georgia', serif;
+    --font-body:  'Trebuchet MS', sans-serif;
+    --glow-gold: 0 0 20px rgba(240,192,64,0.4);
+    --glow-blue: 0 0 20px rgba(68,136,255,0.4);
+    --glow-green: 0 0 20px rgba(68,221,136,0.4);
+    --glow-red:   0 0 20px rgba(255,68,102,0.4);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Estrellas de fondo animadas */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 10%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 40%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(2px 2px at 20% 85%, rgba(240,192,64,0.15) 0%, transparent 100%),
+      radial-gradient(2px 2px at 80% 15%, rgba(68,136,255,0.15) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  /* ─── PANTALLAS ───────────────────────────────────────────────── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ─── COMPONENTES COMUNES ─────────────────────────────────────── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px 24px;
+    border: none; border-radius: 8px;
+    font-family: var(--font-body); font-size: 15px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-gold {
+    background: linear-gradient(135deg, #f0c040, #ffa500);
+    color: #1a1000;
+    box-shadow: var(--glow-gold);
+  }
+  .btn-gold:hover { box-shadow: 0 0 30px rgba(240,192,64,0.6); }
+
+  .btn-blue {
+    background: linear-gradient(135deg, #4488ff, #6644ff);
+    color: white;
+    box-shadow: var(--glow-blue);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+
+  .btn-green {
+    background: linear-gradient(135deg, #44dd88, #22aa66);
+    color: #001a0a;
+    box-shadow: var(--glow-green);
+  }
+
+  .btn-red {
+    background: linear-gradient(135deg, #ff4466, #cc2244);
+    color: white;
+    box-shadow: var(--glow-red);
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+
+  /* ─── PANTALLA DE INICIO ──────────────────────────────────────── */
+  #screen-menu {
+    text-align: center;
+    padding-top: 40px;
+  }
+
+  .logo-wrap {
+    margin-bottom: 32px;
+    animation: fadeInDown 0.8s ease;
+  }
+
+  .logo-emoji { font-size: 64px; display: block; margin-bottom: 8px; }
+
+  .logo-title {
+    font-family: var(--font-title);
+    font-size: clamp(28px, 6vw, 48px);
+    font-weight: 700;
+    background: linear-gradient(135deg, #f0c040, #ffffff, #f0c040);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    letter-spacing: 0.02em;
+  }
+
+  .logo-subtitle {
+    font-size: 14px;
+    color: var(--text2);
+    margin-top: 6px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .menu-stats {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    animation: fadeIn 1s ease 0.3s both;
+  }
+
+  .stat-pill {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 13px;
+    color: var(--text2);
+  }
+  .stat-pill span { color: var(--gold); font-weight: 700; }
+
+  .menu-modes {
+    display: grid;
+    gap: 12px;
+    max-width: 480px;
+    margin: 0 auto 24px;
+    animation: fadeInUp 0.8s ease 0.2s both;
+  }
+
+  .mode-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: left;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .mode-card:hover { border-color: var(--gold); transform: translateY(-2px); box-shadow: var(--glow-gold); }
+  .mode-card.selected { border-color: var(--gold); background: rgba(240,192,64,0.08); }
+
+  .mode-icon { font-size: 32px; flex-shrink: 0; }
+  .mode-title { font-size: 17px; font-weight: 700; color: var(--text); }
+  .mode-desc { font-size: 13px; color: var(--text2); margin-top: 3px; }
+
+  .cat-filter-label {
+    font-size: 13px; color: var(--text2); margin-bottom: 8px;
+    animation: fadeIn 1s ease 0.4s both;
+  }
+  .cat-filter-wrap {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 24px;
+    animation: fadeIn 1s ease 0.5s both;
+  }
+  .cat-btn {
+    padding: 5px 14px; border-radius: 20px; border: 1px solid var(--border);
+    background: var(--bg2); color: var(--text2);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .cat-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .cat-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
+
+  .menu-start-btn {
+    animation: fadeInUp 0.8s ease 0.5s both;
+    font-size: 18px; padding: 16px 48px;
+    letter-spacing: 0.04em;
+  }
+
+  /* ─── HUD DEL JUEGO ───────────────────────────────────────────── */
+  .hud {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .hud-lives { display: flex; gap: 4px; }
+  .life { font-size: 18px; transition: all 0.3s; }
+  .life.lost { opacity: 0.2; filter: grayscale(1); }
+
+  .hud-streak {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(255,136,68,0.1);
+    border: 1px solid rgba(255,136,68,0.3);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 13px; color: var(--orange); font-weight: 700;
+    transition: all 0.3s;
+  }
+  .hud-streak.hot { animation: pulse 0.5s ease; }
+
+  .hud-score {
+    margin-left: auto;
+    font-size: 22px; font-weight: 700;
+    color: var(--gold);
+    font-family: var(--font-title);
+  }
+
+  .hud-score-label { font-size: 11px; color: var(--text2); font-family: var(--font-body); }
+
+  /* Barra de progreso */
+  .progress-wrap { margin-bottom: 16px; }
+  .progress-bar-bg {
+    background: var(--bg3);
+    border-radius: 6px; height: 8px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--purple));
+    border-radius: 6px;
+    transition: width 0.5s ease;
+  }
+  .progress-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--text2);
+    margin-bottom: 5px;
+  }
+
+  /* Temporizador */
+  .timer-wrap { margin-bottom: 16px; }
+  .timer-bar-bg { background: var(--bg3); border-radius: 6px; height: 6px; overflow: hidden; }
+  .timer-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), var(--gold));
+    border-radius: 6px;
+    transition: width 0.1s linear, background 0.5s;
+  }
+  .timer-bar-fill.danger { background: linear-gradient(90deg, var(--red), var(--orange)); }
+  .timer-text {
+    font-size: 13px; color: var(--text2); text-align: right; margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-text.danger { color: var(--red); font-weight: 700; }
+
+  /* Categoría del concepto */
+  .concept-cat { margin-bottom: 12px; }
+
+  /* Tarjeta del concepto */
+  .concept-card {
+    background: linear-gradient(135deg, var(--bg2), var(--bg3));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 28px 20px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .concept-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--gold), var(--purple), var(--blue));
+  }
+  .concept-num {
+    font-size: 11px; color: var(--text2); font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .concept-term {
+    font-family: var(--font-title);
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 700;
+    color: var(--gold2);
+    text-shadow: 0 0 30px rgba(255,215,0,0.3);
+    line-height: 1.2;
+  }
+  .concept-hint {
+    font-size: 12px; color: var(--text2); margin-top: 10px;
+    font-style: italic;
+  }
+
+  /* Área de respuesta */
+  .answer-area { margin-bottom: 16px; }
+  .answer-area label {
+    display: block; font-size: 13px; color: var(--text2); margin-bottom: 6px;
+  }
+  #answer-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    padding: 14px 16px;
+    resize: vertical;
+    min-height: 100px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  #answer-input:focus { border-color: var(--blue); }
+  #answer-input.locked { opacity: 0.7; pointer-events: none; }
+
+  /* Botones de acción */
+  .action-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ─── PANEL DE RESULTADO ──────────────────────────────────────── */
+  #result-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    display: none;
+    animation: slideUp 0.3s ease;
+  }
+
+  .result-score {
+    font-size: 36px; font-weight: 700;
+    font-family: var(--font-title);
+    margin-bottom: 4px;
+    line-height: 1;
+  }
+  .result-score.perfect { color: var(--gold); text-shadow: var(--glow-gold); }
+  .result-score.good    { color: var(--green); }
+  .result-score.poor    { color: var(--red); }
+
+  .result-label { font-size: 14px; color: var(--text2); margin-bottom: 16px; }
+
+  .definition-box {
+    background: var(--bg3);
+    border-left: 3px solid var(--blue);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    font-size: 14px; line-height: 1.65;
+    color: var(--text);
+  }
+
+  .keywords-section { margin-bottom: 12px; }
+  .keywords-title { font-size: 12px; color: var(--text2); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .keywords-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .kw {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 12px; border-radius: 20px;
+    font-size: 13px; font-weight: 600;
+  }
+  .kw.hit  { background: rgba(68,221,136,0.15); border: 1px solid rgba(68,221,136,0.4); color: var(--green); }
+  .kw.miss { background: rgba(255,68,102,0.15);  border: 1px solid rgba(255,68,102,0.4);  color: var(--red); }
+
+  .feedback-msg {
+    font-size: 14px; color: var(--text2); font-style: italic;
+    margin-top: 8px;
+  }
+
+  /* ─── PUNTOS FLOTANTES ─────────────────────────────────────────── */
+  .float-pts {
+    position: fixed;
+    font-family: var(--font-title);
+    font-size: 28px; font-weight: 700;
+    color: var(--gold);
+    pointer-events: none;
+    text-shadow: 0 0 20px rgba(240,192,64,0.8);
+    animation: floatUp 1.2s ease forwards;
+    z-index: 9999;
+  }
+
+  /* ─── PANTALLA FINAL ──────────────────────────────────────────── */
+  #screen-end {
+    text-align: center;
+    padding: 20px 0;
+  }
+
+  .end-trophy { font-size: 72px; display: block; margin-bottom: 16px;
+    animation: bounceIn 0.6s ease; }
+  .end-title {
+    font-family: var(--font-title);
+    font-size: clamp(24px, 5vw, 36px); font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .end-subtitle { font-size: 15px; color: var(--text2); margin-bottom: 28px; }
+
+  .end-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .end-stat {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .end-stat-num {
+    font-family: var(--font-title);
+    font-size: 32px; font-weight: 700; color: var(--gold);
+    line-height: 1;
+  }
+  .end-stat-lbl { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+  .failed-section {
+    text-align: left;
+    margin-bottom: 24px;
+  }
+  .failed-title {
+    font-size: 14px; font-weight: 700; color: var(--red);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 12px;
+  }
+  .failed-list {
+    display: grid; gap: 8px;
+  }
+  .failed-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+  }
+  .failed-item-term { font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .failed-item-def { color: var(--text2); line-height: 1.5; }
+
+  .end-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  /* ─── ANIMACIONES ─────────────────────────────────────────────── */
+  @keyframes fadeIn    { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeInUp   { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+  @keyframes slideUp    { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes pulse      { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+  @keyframes bounceIn   { 0% { transform: scale(0.5); opacity: 0; } 70% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes floatUp {
+    0%   { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-80px); }
+  }
+  @keyframes shake { 0%,100%{ transform:none } 20%{ transform:translateX(-6px) } 40%{ transform:translateX(6px) } 60%{ transform:translateX(-4px) } 80%{ transform:translateX(4px) } }
+  @keyframes glow  { 0%,100%{ opacity:1 } 50%{ opacity:0.5 } }
+
+  /* ─── RESPONSIVE ──────────────────────────────────────────────── */
+  @media (max-width: 500px) {
+    .concept-card { padding: 20px 16px; }
+    .hud { gap: 6px; }
+    .action-btns { flex-direction: column; }
+    .action-btns .btn { width: 100%; }
+  }
+
+  /* ─── ETIQUETAS DE CATEGORÍAS ─────────────────────────────────── */
+  .tag-dumping       { background: #1a2a3a; color: #88ccff; border: 1px solid #2a4a6a; }
+  .tag-subvenciones  { background: #1a3a1a; color: #88dd88; border: 1px solid #2a5a2a; }
+  .tag-salvaguardias { background: #3a2a1a; color: #ffaa55; border: 1px solid #5a3a1a; }
+  .tag-diferencias   { background: #2a1a3a; color: #bb88ff; border: 1px solid #4a2a5a; }
+  .tag-gatt          { background: #3a1a1a; color: #ff8888; border: 1px solid #5a2a2a; }
+  .tag-gats          { background: #3a1a2a; color: #ff88bb; border: 1px solid #5a2a3a; }
+  .tag-adpic         { background: #1a3a2a; color: #88ffcc; border: 1px solid #2a5a3a; }
+  .tag-otc           { background: #2a2a2a; color: #ccccaa; border: 1px solid #4a4a3a; }
+
+  /* ─── MODAL DE INSTRUCCIONES ─────────────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+    display: none;
+  }
+  .modal-overlay.open { display: flex; animation: fadeIn 0.2s; }
+  .modal-box {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    max-width: 520px; width: 100%;
+    max-height: 80vh; overflow-y: auto;
+  }
+  .modal-title { font-family: var(--font-title); font-size: 22px; color: var(--gold); margin-bottom: 16px; }
+  .modal-body { font-size: 14px; color: var(--text2); line-height: 1.7; }
+  .modal-body h4 { color: var(--text); font-size: 15px; margin: 14px 0 6px; }
+  .modal-body ul { padding-left: 16px; }
+  .modal-body li { margin-bottom: 4px; }
+  .modal-close { margin-top: 20px; width: 100%; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ╔══════════════ PANTALLA: MENÚ PRINCIPAL ══════════════╗ -->
+  <div id="screen-menu" class="screen active">
+    <div class="logo-wrap">
+      <span class="logo-emoji">⚖️</span>
+      <div class="logo-title">OMC MASTER</div>
+      <div class="logo-subtitle">El juego de los 150 conceptos</div>
+    </div>
+
+    <div class="menu-stats" id="menu-stats">
+      <div class="stat-pill">📚 <span id="stat-total">150</span> conceptos</div>
+      <div class="stat-pill">🏆 Récord: <span id="stat-record">0</span> pts</div>
+      <div class="stat-pill">📈 Dominados: <span id="stat-mastered">0</span></div>
+    </div>
+
+    <div style="margin-bottom:20px; animation: fadeInUp 0.8s ease 0.1s both;">
+      <div class="cat-filter-label">Filtrar por categoría (opcional):</div>
+      <div class="cat-filter-wrap" id="cat-filter-wrap"></div>
+    </div>
+
+    <div class="menu-modes" id="menu-modes">
+      <div class="mode-card selected" data-mode="normal" onclick="selectMode('normal')">
+        <div class="mode-icon">🎓</div>
+        <div>
+          <div class="mode-title">Modo Estudio</div>
+          <div class="mode-desc">Sin tiempo. Aprende con calma. Los conceptos fallados regresan.</div>
+        </div>
+      </div>
+      <div class="mode-card" data-mode="exam" onclick="selectMode('exam')">
+        <div class="mode-icon">⏱️</div>
+        <div>
+          <div class="mode-title">Modo Examen</div>
+          <div class="mode-desc">60 segundos por concepto. Sin ayudas. Presión máxima.</div>
+        </div>
+      </div>
+      <div class="mode-card" data-mode="speed" onclick="selectMode('speed')">
+        <div class="mode-icon">⚡</div>
+        <div>
+          <div class="mode-title">Modo Rapidez</div>
+          <div class="mode-desc">30 segundos. Solo los conceptos más difíciles. Alta recompensa.</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-gold menu-start-btn" onclick="startGame()">
+      🚀 ¡Empezar Juego!
+    </button>
+    <br><br>
+    <button class="btn btn-ghost" onclick="openHelp()" style="animation: fadeIn 1s ease 0.7s both;">
+      ❓ ¿Cómo funciona?
+    </button>
+  </div>
+
+  <!-- ╔══════════════ PANTALLA: JUEGO ══════════════╗ -->
+  <div id="screen-game" class="screen">
+
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-lives" id="hud-lives"></div>
+      <div class="hud-streak" id="hud-streak">🔥 0 racha</div>
+      <div style="margin-left:auto; text-align:right;">
+        <div class="hud-score" id="hud-score">0</div>
+        <div class="hud-score-label">puntos</div>
+      </div>
+    </div>
+
+    <!-- Barra de progreso -->
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="prog-text">Concepto 1 de 150</span>
+        <span id="prog-pct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="prog-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Temporizador (modo examen/speed) -->
+    <div class="timer-wrap" id="timer-wrap" style="display:none">
+      <div class="timer-bar-bg">
+        <div class="timer-bar-fill" id="timer-fill"></div>
+      </div>
+      <div class="timer-text" id="timer-text">60s</div>
+    </div>
+
+    <!-- Tarjeta de concepto -->
+    <div class="concept-card" id="concept-card">
+      <div class="concept-num" id="concept-num">#1</div>
+      <div class="concept-cat" id="concept-cat"></div>
+      <div class="concept-term" id="concept-term">Cargando…</div>
+      <div class="concept-hint" id="concept-hint"></div>
+    </div>
+
+    <!-- Área de respuesta -->
+    <div class="answer-area">
+      <label for="answer-input">✍️ Escribe la definición con tus propias palabras:</label>
+      <textarea id="answer-input" placeholder="Escribe aquí tu definición..." spellcheck="false"></textarea>
+    </div>
+
+    <!-- Botones de acción -->
+    <div class="action-btns" id="action-btns">
+      <button class="btn btn-gold" id="btn-submit" onclick="submitAnswer()">✅ Verificar Respuesta</button>
+      <button class="btn btn-ghost" id="btn-skip" onclick="skipConcept()">⏭️ Saltar</button>
+      <button class="btn btn-ghost" id="btn-quit" onclick="quitGame()" style="margin-left:auto">🚪 Salir</button>
+    </div>
+
+    <!-- Panel de resultado -->
+    <div id="result-panel">
+      <div style="display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+        <div>
+          <div class="result-score" id="result-score">0%</div>
+          <div class="result-label" id="result-label">—</div>
+        </div>
+      </div>
+
+      <div class="keywords-section">
+        <div class="keywords-title">Ideas clave:</div>
+        <div class="keywords-wrap" id="keywords-wrap"></div>
+      </div>
+
+      <div class="definition-box" id="correct-def">—</div>
+      <div class="feedback-msg" id="feedback-msg"></div>
+
+      <div style="margin-top:16px;">
+        <button class="btn btn-blue" id="btn-next" onclick="nextConcept()">➡️ Siguiente concepto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ╔══════════════ PANTALLA: FIN ══════════════╗ -->
+  <div id="screen-end" class="screen">
+    <span class="end-trophy" id="end-trophy">🏆</span>
+    <div class="end-title" id="end-title">¡Ronda completada!</div>
+    <div class="end-subtitle" id="end-subtitle">Aquí están tus resultados:</div>
+
+    <div class="end-stats" id="end-stats"></div>
+
+    <div class="failed-section" id="failed-section">
+      <div class="failed-title">⚠️ Conceptos por repasar:</div>
+      <div class="failed-list" id="failed-list"></div>
+    </div>
+
+    <div class="end-btns">
+      <button class="btn btn-gold" onclick="restartGame()">🔄 Jugar de nuevo</button>
+      <button class="btn btn-ghost" onclick="goMenu()">🏠 Menú principal</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- Modal de instrucciones -->
+<div class="modal-overlay" id="help-modal">
+  <div class="modal-box">
+    <div class="modal-title">📖 ¿Cómo jugar?</div>
+    <div class="modal-body">
+      <h4>Objetivo</h4>
+      <p>Se te muestra un término de la OMC. Debes escribir su definición con tus propias palabras. El juego evalúa cuántas <strong>ideas clave</strong> incluiste en tu respuesta.</p>
+
+      <h4>Sistema de puntos</h4>
+      <ul>
+        <li>🟢 ≥ 80% de ideas clave → <strong>Perfecto</strong> (+100 pts base)</li>
+        <li>🟡 50–79% → <strong>Bien</strong> (+50 pts)</li>
+        <li>🔴 &lt; 50% → <strong>Incompleto</strong> (+20 pts)</li>
+        <li>🔥 Racha × 1.5 multiplicador de puntos</li>
+      </ul>
+
+      <h4>Repetición espaciada</h4>
+      <p>Los conceptos que fallas vuelven a aparecer pronto. Los que dominas aparecen menos. ¡El juego se adapta a tus debilidades!</p>
+
+      <h4>Vidas</h4>
+      <p>Tienes 3 vidas ❤️. Las pierdes cuando tu puntuación es &lt; 50%. Si las pierdes todas, el juego termina.</p>
+
+      <h4>Modos</h4>
+      <ul>
+        <li>🎓 <strong>Estudio:</strong> sin tiempo, aprende tranquilo</li>
+        <li>⏱️ <strong>Examen:</strong> 60 segundos por concepto</li>
+        <li>⚡ <strong>Rapidez:</strong> 30 segundos, solo los difíciles</li>
+      </ul>
+    </div>
+    <button class="btn btn-gold modal-close" onclick="closeHelp()">✅ Entendido</button>
+  </div>
+</div>
+
+<!-- Modal de confirmación para salir -->
+<div class="modal-overlay" id="quit-modal">
+  <div class="modal-box" style="max-width:360px; text-align:center;">
+    <div style="font-size:48px; margin-bottom:12px;">🚪</div>
+    <div class="modal-title" style="text-align:center;">¿Salir de la partida?</div>
+    <p style="font-size:14px; color:var(--text2); margin-bottom:24px;">Perderás el progreso de esta ronda.</p>
+    <div style="display:flex; gap:10px; justify-content:center;">
+      <button class="btn btn-red" onclick="confirmQuit()">Sí, salir</button>
+      <button class="btn btn-ghost" onclick="cancelQuit()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Audio (música ambiente estilo quiz) -->
+<audio id="bg-music" loop preload="auto">
+  <!-- La música se genera mediante Web Audio API más abajo -->
+</audio>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   BASE DE DATOS DE CONCEPTOS
+   ════════════════════════════════════════════════════════════════
+   ► Puedes editar este array para agregar, quitar o modificar conceptos.
+   ► Formato de cada concepto:
+     {
+       termino: "Nombre del concepto",
+       definicion: "Definición completa",
+       categoria: "dumping|subvenciones|salvaguardias|diferencias|gatt|gats|adpic|otc",
+       palabrasClave: ["palabra1", "palabra2", ...]  // ideas que se evaluarán
+     }
+   ════════════════════════════════════════════════════════════════ */
+const CONCEPTOS = [
+  // ── DUMPING ──────────────────────────────────────────────────
+  {termino:"Dumping",definicion:"Venta de un producto en otro país a un precio inferior al que tiene en el mercado del país exportador.",categoria:"dumping",palabrasClave:["precio","inferior","exportador","mercado","otro país"]},
+  {termino:"Valor normal",definicion:"Precio comparable del producto en el mercado interno del país exportador, usado como referencia para detectar dumping.",categoria:"dumping",palabrasClave:["precio","mercado interno","exportador","referencia","dumping"]},
+  {termino:"Precio de exportación",definicion:"Precio al que el producto es vendido al importar en otro país.",categoria:"dumping",palabrasClave:["precio","vendido","importar","país"]},
+  {termino:"Margen de dumping",definicion:"Diferencia entre el valor normal y el precio de exportación; indica cuánto más bajo es el precio exportado.",categoria:"dumping",palabrasClave:["diferencia","valor normal","exportación","precio","bajo"]},
+  {termino:"Medida antidumping",definicion:"Derecho adicional de importación aplicado a un producto para compensar la práctica de dumping.",categoria:"dumping",palabrasClave:["derecho","importación","compensar","dumping","adicional"]},
+  {termino:"Daño a la industria nacional",definicion:"Perjuicio material sufrido por los productores locales debido a importaciones desleales (caída de ventas, empleo o producción).",categoria:"dumping",palabrasClave:["perjuicio","productores","locales","importaciones","ventas"]},
+  {termino:"Amenaza de daño",definicion:"Riesgo inminente y verificable de que las importaciones causen daño grave a la industria nacional.",categoria:"dumping",palabrasClave:["riesgo","inminente","importaciones","daño","industria"]},
+  {termino:"Investigación antidumping",definicion:"Proceso formal que un gobierno debe seguir antes de imponer un derecho antidumping, demostrando dumping y daño.",categoria:"dumping",palabrasClave:["proceso","formal","gobierno","derecho","dumping","daño"]},
+  {termino:"Derechos provisionales",definicion:"Medidas temporales aplicadas durante la investigación antidumping para evitar daño mientras se resuelve el caso.",categoria:"dumping",palabrasClave:["temporales","investigación","evitar","daño","caso"]},
+  {termino:"Comité de Prácticas Antidumping",definicion:"Órgano de la OMC al que los países deben reportar todas las medidas antidumping adoptadas.",categoria:"dumping",palabrasClave:["órgano","OMC","reportar","medidas","adoptadas"]},
+  {termino:"Sunset clause (cláusula de extinción)",definicion:"Regla que limita la duración de las medidas antidumping a 5 años, prorrogables si se justifica.",categoria:"dumping",palabrasClave:["duración","5 años","prorrogables","justifica","límite"]},
+  {termino:"Daño insignificante (de minimis)",definicion:"Umbral bajo el cual no se aplican medidas: margen de dumping menor al 2% o importaciones menores al 3% del total.",categoria:"dumping",palabrasClave:["umbral","2%","3%","no se aplican","mínimo"]},
+  {termino:"Acuerdo Antidumping OMC",definicion:"Instrumento jurídico vinculado al Artículo VI del GATT 94 que regula cómo los países pueden responder al dumping.",categoria:"dumping",palabrasClave:["Artículo VI","GATT","regula","responder","dumping"]},
+  {termino:"Costos de producción del exportador",definicion:"Método alternativo para calcular el valor normal cuando el precio interno no es fiable.",categoria:"dumping",palabrasClave:["método","alternativo","valor normal","precio interno","fiable"]},
+  {termino:"Precio en tercer país",definicion:"Segundo método alternativo para el valor normal: precio que el exportador cobra en otro mercado.",categoria:"dumping",palabrasClave:["segundo método","valor normal","exportador","otro mercado"]},
+  {termino:"Garantías (antidumping)",definicion:"Depósitos o fianzas que puede exigir el gobierno durante la investigación antidumping en lugar de derechos provisionales.",categoria:"dumping",palabrasClave:["depósitos","fianzas","gobierno","investigación","derechos provisionales"]},
+  {termino:"Informe semestral antidumping",definicion:"Obligación de los miembros de notificar al Comité de Prácticas Antidumping todas las investigaciones en curso.",categoria:"dumping",palabrasClave:["obligación","notificar","Comité","investigaciones","curso"]},
+
+  // ── SUBVENCIONES ──────────────────────────────────────────────
+  {termino:"Subvención",definicion:"Contribución financiera de un gobierno que otorga un beneficio a una empresa o sector específico.",categoria:"subvenciones",palabrasClave:["contribución financiera","gobierno","beneficio","empresa","sector"]},
+  {termino:"Subvenciones prohibidas",definicion:"Subsidios expresamente vedados porque distorsionan gravemente el comercio, como los condicionados a la exportación.",categoria:"subvenciones",palabrasClave:["prohibidas","distorsionan","comercio","exportación","vedados"]},
+  {termino:"Subvenciones recurribles",definicion:"Subsidios no prohibidos pero impugnables si causan efectos adversos a otros países.",categoria:"subvenciones",palabrasClave:["no prohibidos","impugnables","efectos adversos","países"]},
+  {termino:"Subvenciones no recurribles",definicion:"Categoría de subsidios permitidos, como los destinados a investigación, regiones desfavorecidas o adaptación ambiental.",categoria:"subvenciones",palabrasClave:["permitidos","investigación","regiones desfavorecidas","ambiental"]},
+  {termino:"Derecho compensatorio",definicion:"Arancel adicional que un país puede imponer sobre importaciones subsidiadas para neutralizar la ventaja artificial.",categoria:"subvenciones",palabrasClave:["arancel","importaciones subsidiadas","neutralizar","ventaja","artificial"]},
+  {termino:"Especificidad de la subvención",definicion:"Requisito de que la ayuda estatal esté dirigida a empresas, sectores o regiones determinadas, no a toda la economía.",categoria:"subvenciones",palabrasClave:["ayuda estatal","dirigida","sectores","regiones","economía"]},
+  {termino:"Contribución financiera del gobierno",definicion:"Elemento esencial de una subvención: transferencia de dinero, beneficio, servicio o exención fiscal otorgada por el Estado.",categoria:"subvenciones",palabrasClave:["transferencia","dinero","exención fiscal","Estado","esencial"]},
+  {termino:"Beneficio (subvención)",definicion:"Ventaja que recibe la empresa respecto a las condiciones normales del mercado gracias al apoyo estatal.",categoria:"subvenciones",palabrasClave:["ventaja","empresa","mercado","apoyo estatal","condiciones"]},
+  {termino:"Anulación o menoscabo de ventajas",definicion:"Tipo de perjuicio en subvenciones: se pierde el beneficio esperado de una concesión comercial negociada.",categoria:"subvenciones",palabrasClave:["perjuicio","beneficio","concesión","negociada","pierde"]},
+  {termino:"Perjuicio grave",definicion:"Distorsión importante del comercio internacional causada por subvenciones: desplazamiento de mercados o caída de precios.",categoria:"subvenciones",palabrasClave:["distorsión","comercio internacional","subvenciones","desplazamiento","precios"]},
+  {termino:"Acuerdo sobre Subvenciones y Medidas Compensatorias (ASMC)",definicion:"Norma de la OMC que somete a disciplina el uso de subvenciones y autoriza medidas correctivas contra sus efectos.",categoria:"subvenciones",palabrasClave:["OMC","disciplina","subvenciones","medidas correctivas","efectos"]},
+  {termino:"Subsidio a la exportación",definicion:"Subvención condicionada al desempeño exportador; está expresamente prohibida por el ASMC.",categoria:"subvenciones",palabrasClave:["condicionada","exportador","prohibida","ASMC"]},
+  {termino:"Subsidio de contenido local",definicion:"Subvención que exige usar insumos nacionales en lugar de importados; también prohibida.",categoria:"subvenciones",palabrasClave:["insumos nacionales","importados","prohibida","exige"]},
+  {termino:"Investigación de subvenciones",definicion:"Proceso que un país debe seguir antes de imponer derechos compensatorios, demostrando la existencia de subvención y daño.",categoria:"subvenciones",palabrasClave:["proceso","derechos compensatorios","subvención","daño","demostrar"]},
+
+  // ── SALVAGUARDIAS ─────────────────────────────────────────────
+  {termino:"Salvaguardia",definicion:"Medida temporal que un país puede adoptar para limitar importaciones que aumentan abruptamente y dañan la industria local.",categoria:"salvaguardias",palabrasClave:["temporal","limitar","importaciones","aumentan","industria local"]},
+  {termino:"Daño grave (salvaguardias)",definicion:"Deterioro significativo de la situación de la industria nacional, requisito para aplicar una salvaguardia.",categoria:"salvaguardias",palabrasClave:["deterioro","industria nacional","requisito","salvaguardia","significativo"]},
+  {termino:"Aumento de importaciones",definicion:"Condición para aplicar salvaguardias: incremento en términos absolutos o relativos respecto a la producción nacional.",categoria:"salvaguardias",palabrasClave:["incremento","absolutos","relativos","producción nacional","condición"]},
+  {termino:"Acuerdo sobre Salvaguardias",definicion:"Norma OMC que regula cuándo y cómo los países pueden aplicar medidas de salvaguardia.",categoria:"salvaguardias",palabrasClave:["OMC","regula","cuándo","cómo","medidas"]},
+  {termino:"Restricciones cuantitativas (contingentes)",definicion:"Límites al volumen de importaciones como forma de salvaguardia; no pueden bajar del promedio de los 3 últimos años.",categoria:"salvaguardias",palabrasClave:["límites","volumen","salvaguardia","promedio","3 años"]},
+  {termino:"Duración de la salvaguardia",definicion:"Máximo 4 años, prorrogable a 8 en casos justificados; debe liberalizarse progresivamente.",categoria:"salvaguardias",palabrasClave:["4 años","8 años","prorrogable","liberalizarse","progresivamente"]},
+  {termino:"Compensación en salvaguardias",definicion:"Obligación del país que impone la salvaguardia de negociar concesiones equivalentes en otros productos.",categoria:"salvaguardias",palabrasClave:["obligación","negociar","concesiones","equivalentes","productos"]},
+  {termino:"Retorsión",definicion:"Medidas que puede adoptar el país afectado por una salvaguardia si no recibe compensación negociada.",categoria:"salvaguardias",palabrasClave:["medidas","afectado","salvaguardia","compensación","no recibe"]},
+  {termino:"No discriminación en salvaguardias",definicion:"Principio que impide dirigir las medidas de salvaguardia contra importaciones de un solo país.",categoria:"salvaguardias",palabrasClave:["principio","impide","un solo país","importaciones"]},
+  {termino:"Trato especial países en desarrollo (salvaguardias)",definicion:"Para aplicar salvaguardia a un PED, sus importaciones deben superar el 3% individual o el 9% acumulado.",categoria:"salvaguardias",palabrasClave:["PED","3%","9%","superar","acumulado"]},
+  {termino:"Comité de Salvaguardias OMC",definicion:"Órgano que supervisa el cumplimiento del Acuerdo sobre Salvaguardias y recibe informes de cada etapa.",categoria:"salvaguardias",palabrasClave:["órgano","supervisa","cumplimiento","informes","etapa"]},
+  {termino:"Liberalización progresiva (salvaguardias)",definicion:"Obligación de ir reduciendo gradualmente la medida de salvaguardia si dura más de un año.",categoria:"salvaguardias",palabrasClave:["reduciendo","gradualmente","salvaguardia","un año"]},
+  {termino:"Capacidad exportadora ociosa",definicion:"Factor que se evalúa al medir amenaza de daño: si el exportador puede aumentar sus ventas rápidamente.",categoria:"salvaguardias",palabrasClave:["exportador","aumentar","ventas","rápidamente","amenaza"]},
+  {termino:"Evaluación objetiva de daño",definicion:"Requisito de que la determinación de daño grave se base en hechos comprobables, no en especulaciones.",categoria:"salvaguardias",palabrasClave:["hechos comprobables","especulaciones","requisito","daño grave"]},
+  {termino:"Subcotización de precios",definicion:"Práctica en que importaciones se venden a precios inferiores a los nacionales, generando presión a la baja.",categoria:"salvaguardias",palabrasClave:["precios inferiores","nacionales","presión","baja","importaciones"]},
+
+  // ── SOLUCIÓN DE DIFERENCIAS ───────────────────────────────────
+  {termino:"OSD (Órgano de Solución de Diferencias)",definicion:"Órgano de la OMC que administra el sistema de resolución de disputas entre países miembros.",categoria:"diferencias",palabrasClave:["OMC","administra","resolución","disputas","miembros"]},
+  {termino:"Consultas (solución de diferencias)",definicion:"Primera etapa del proceso: las partes intentan resolver la diferencia bilateralmente en un plazo de 60 días.",categoria:"diferencias",palabrasClave:["primera etapa","bilateralmente","60 días","resolver","proceso"]},
+  {termino:"Grupo especial (panel)",definicion:"Órgano ad hoc de tres personas que examina el caso y emite un informe sobre la diferencia.",categoria:"diferencias",palabrasClave:["tres personas","examina","informe","diferencia","ad hoc"]},
+  {termino:"Informe del grupo especial",definicion:"Documento con los hallazgos y recomendaciones del panel; se adopta salvo que exista apelación.",categoria:"diferencias",palabrasClave:["hallazgos","recomendaciones","panel","adopta","apelación"]},
+  {termino:"Órgano de Apelación (OA)",definicion:"Instancia permanente de 7 miembros que revisa cuestiones de derecho de los informes del panel.",categoria:"diferencias",palabrasClave:["permanente","7 miembros","derecho","informes","panel"]},
+  {termino:"DSU (Entendimiento relativo a la Solución de Diferencias)",definicion:"Conjunto de normas y procedimientos que rigen el sistema de solución de disputas de la OMC.",categoria:"diferencias",palabrasClave:["normas","procedimientos","rigen","disputas","OMC"]},
+  {termino:"Consenso negativo",definicion:"Regla del OSD: los informes se adoptan automáticamente a menos que todos los miembros voten en contra.",categoria:"diferencias",palabrasClave:["automáticamente","todos","voten en contra","OSD","informes"]},
+  {termino:"Retorsión (represalias)",definicion:"Suspensión de concesiones comerciales autorizada por el OSD cuando el país perdedor no cumple.",categoria:"diferencias",palabrasClave:["suspensión","concesiones","OSD","perdedor","no cumple"]},
+  {termino:"Plazo prudencial",definicion:"Tiempo adicional otorgado al país perdedor para poner su medida en conformidad con las reglas OMC.",categoria:"diferencias",palabrasClave:["tiempo adicional","perdedor","conformidad","OMC"]},
+  {termino:"Compensación (diferencias)",definicion:"Alternativa temporal al cumplimiento: el país perdedor ofrece ventajas en otros productos.",categoria:"diferencias",palabrasClave:["alternativa","cumplimiento","perdedor","ventajas","productos"]},
+  {termino:"Crisis del Órgano de Apelación",definicion:"Desde 2019 el OA no funciona porque EE.UU. bloqueó nombramientos, dejando apelaciones sin resolver.",categoria:"diferencias",palabrasClave:["2019","EE.UU.","bloqueó","nombramientos","apelaciones"]},
+  {termino:"Appeal into the void",definicion:"Situación en que un país apela un informe del panel sin que el OA funcione, dejando el caso sin resolución.",categoria:"diferencias",palabrasClave:["apela","panel","OA no funciona","sin resolución"]},
+  {termino:"MPIA (Multi-Party Interim Appeal Arbitration)",definicion:"Mecanismo alternativo temporal creado por varios miembros OMC para gestionar apelaciones mientras el OA está paralizado.",categoria:"diferencias",palabrasClave:["alternativo","temporal","miembros","apelaciones","paralizado"]},
+  {termino:"Mandato del grupo especial (terms of reference)",definicion:"Definición del alcance del caso que el panel debe examinar.",categoria:"diferencias",palabrasClave:["alcance","caso","panel","examinar","definición"]},
+  {termino:"Informe provisional",definicion:"Versión previa del informe del panel enviada a las partes para que puedan solicitar revisión.",categoria:"diferencias",palabrasClave:["versión previa","panel","partes","solicitar","revisión"]},
+  {termino:"DS599 (Panamá vs Costa Rica)",definicion:"Caso OMC sobre restricciones de Panamá a lácteos, cárnicos, piña, plátano y fresas de Costa Rica.",categoria:"diferencias",palabrasClave:["Panamá","Costa Rica","lácteos","cárnicos","restricciones"]},
+  {termino:"Terceros en diferencias",definicion:"Países miembros que sin ser parte del conflicto tienen interés en el caso y pueden presentar argumentos.",categoria:"diferencias",palabrasClave:["países","no son parte","interés","argumentos","caso"]},
+  {termino:"Consulta a expertos (DSU)",definicion:"Facultad del panel de recurrir a expertos técnicos o científicos para resolver cuestiones especializadas.",categoria:"diferencias",palabrasClave:["panel","expertos","técnicos","científicos","especializadas"]},
+  {termino:"Supervisión del cumplimiento",definicion:"El OSD vigila permanentemente que el país perdedor aplique las recomendaciones del informe.",categoria:"diferencias",palabrasClave:["OSD","vigila","perdedor","recomendaciones","informe"]},
+  {termino:"Multilateralismo",definicion:"Enfoque en que todos los miembros participan en igualdad de condiciones en las reglas y negociaciones comerciales.",categoria:"diferencias",palabrasClave:["todos","igualdad","reglas","negociaciones","comerciales"]},
+  {termino:"Equidad en el sistema OMC",definicion:"Principio que garantiza que todos los miembros, grandes o pequeños, tienen acceso a los mismos mecanismos de solución de diferencias.",categoria:"diferencias",palabrasClave:["todos","acceso","mecanismos","grandes","pequeños"]},
+  {termino:"Aceptabilidad mutua",definicion:"Principio del DSU: las soluciones deben ser aceptadas por ambas partes en conflicto.",categoria:"diferencias",palabrasClave:["soluciones","aceptadas","ambas partes","DSU"]},
+  {termino:"Mediación OMC",definicion:"El Director General de la OMC puede intervenir como mediador en cualquier momento de una diferencia.",categoria:"diferencias",palabrasClave:["Director General","mediador","cualquier momento","diferencia"]},
+  {termino:"Conciliación OMC",definicion:"Mecanismo alternativo de resolución de diferencias en que un tercero imparcial ayuda a las partes a llegar a un acuerdo.",categoria:"diferencias",palabrasClave:["alternativo","tercero imparcial","acuerdo","partes"]},
+  {termino:"Precedente en el OA",definicion:"Uso de decisiones anteriores del Órgano de Apelación como referencia; criticado por EE.UU. como exceso de poder.",categoria:"diferencias",palabrasClave:["decisiones anteriores","referencia","EE.UU.","poder","OA"]},
+  {termino:"Composición del Órgano de Apelación",definicion:"7 miembros expertos en derecho y comercio internacional, independientes de los gobiernos.",categoria:"diferencias",palabrasClave:["7 miembros","derecho","comercio internacional","independientes","gobiernos"]},
+  {termino:"Plazo del OA",definicion:"El OA debe emitir su informe en 60 días (máximo 90 días).",categoria:"diferencias",palabrasClave:["60 días","90 días","informe","OA","emitir"]},
+  {termino:"Adopción del informe de apelación",definicion:"El OSD adopta el informe del OA en 30 días salvo rechazo por consenso.",categoria:"diferencias",palabrasClave:["30 días","OSD","OA","rechazo","consenso"]},
+  {termino:"Reforma del sistema de diferencias",definicion:"12 temas en discusión para modernizar el DSU, incluyendo transparencia, plazos y trato a países en desarrollo.",categoria:"diferencias",palabrasClave:["12 temas","modernizar","DSU","transparencia","plazos"]},
+  {termino:"Estabilidad del sistema multilateral",definicion:"Objetivo central del OSD: brindar previsibilidad y seguridad jurídica al comercio internacional.",categoria:"diferencias",palabrasClave:["OSD","previsibilidad","seguridad jurídica","comercio","objetivo"]},
+
+  // ── GATT / OMC ────────────────────────────────────────────────
+  {termino:"GATT 1994",definicion:"Acuerdo General sobre Aranceles Aduaneros y Comercio; base del sistema multilateral de comercio de bienes.",categoria:"gatt",palabrasClave:["Aranceles","Comercio","base","multilateral","bienes"]},
+  {termino:"Nación Más Favorecida (NMF)",definicion:"Principio que obliga a dar a todos los miembros OMC el mismo trato arancelario que al país más favorecido.",categoria:"gatt",palabrasClave:["todos","mismo trato","arancelario","favorecido","OMC"]},
+  {termino:"Trato Nacional (TN)",definicion:"Principio que exige dar a los productos importados el mismo trato que a los productos nacionales.",categoria:"gatt",palabrasClave:["importados","mismo trato","nacionales","productos","principio"]},
+  {termino:"Arancel consolidado",definicion:"Nivel máximo de arancel que un país se compromete a no superar en la OMC.",categoria:"gatt",palabrasClave:["máximo","arancel","compromete","superar","OMC"]},
+  {termino:"Acuerdo sobre Agricultura",definicion:"Norma OMC que regula subsidios agrícolas, acceso a mercados y ayuda interna al sector agropecuario.",categoria:"gatt",palabrasClave:["subsidios","agrícolas","acceso a mercados","ayuda interna","OMC"]},
+  {termino:"Acuerdo sobre Textiles y Vestido",definicion:"Régimen especial que terminó el 1 de enero de 2005; el sector pasó a regirse por el GATT 1994.",categoria:"gatt",palabrasClave:["terminó","2005","GATT 1994","sector","especial"]},
+  {termino:"Cuotas textiles",definicion:"Límites cuantitativos a las importaciones de textiles que existían antes de 2005 y fueron eliminados.",categoria:"gatt",palabrasClave:["límites","importaciones","textiles","2005","eliminados"]},
+  {termino:"Reglas de origen",definicion:"Criterios para determinar la nacionalidad de un producto; siguen siendo relevantes en acuerdos regionales.",categoria:"gatt",palabrasClave:["criterios","nacionalidad","producto","acuerdos regionales"]},
+  {termino:"Acceso a mercados",definicion:"Condiciones bajo las cuales los productos extranjeros pueden ingresar al mercado de otro país.",categoria:"gatt",palabrasClave:["condiciones","productos extranjeros","ingresar","mercado","país"]},
+  {termino:"Artículo VI GATT",definicion:"Base jurídica del GATT que regula el dumping y las subvenciones; referenciado por los acuerdos antidumping y ASMC.",categoria:"gatt",palabrasClave:["base jurídica","dumping","subvenciones","antidumping","ASMC"]},
+  {termino:"Acuerdo de la OMC (Acuerdo de Marrakech)",definicion:"Tratado fundacional de la OMC firmado en 1994 que creó la organización y su marco institucional.",categoria:"gatt",palabrasClave:["fundacional","1994","organización","marco institucional","firmado"]},
+  {termino:"Rondas de negociación",definicion:"Negociaciones multilaterales periódicas para reducir aranceles y otras barreras al comercio.",categoria:"gatt",palabrasClave:["multilaterales","periódicas","aranceles","barreras","reducir"]},
+  {termino:"Trato Especial y Diferenciado (TED)",definicion:"Flexibilidades y plazos adicionales otorgados a países en desarrollo en los acuerdos OMC.",categoria:"gatt",palabrasClave:["flexibilidades","plazos","países en desarrollo","OMC"]},
+  {termino:"Países menos adelantados (PMA)",definicion:"Categoría de países con menores niveles de desarrollo; reciben los mayores beneficios de TED en la OMC.",categoria:"gatt",palabrasClave:["menores niveles","desarrollo","TED","OMC","mayores beneficios"]},
+  {termino:"Compromisos de acceso a mercados",definicion:"Obligaciones específicas de cada país sobre los aranceles máximos que aplicará a distintos productos.",categoria:"gatt",palabrasClave:["obligaciones","aranceles máximos","productos","específicas"]},
+  {termino:"Principio de reciprocidad",definicion:"Base de las negociaciones comerciales: los países intercambian concesiones equivalentes.",categoria:"gatt",palabrasClave:["negociaciones","intercambian","concesiones","equivalentes"]},
+  {termino:"Medidas sanitarias y fitosanitarias (MSF)",definicion:"Regulaciones sobre inocuidad de alimentos y sanidad animal/vegetal; deben basarse en evidencia científica.",categoria:"gatt",palabrasClave:["inocuidad","alimentos","sanidad","evidencia científica"]},
+  {termino:"Medidas no arancelarias",definicion:"Obstáculos al comercio distintos de los aranceles: cuotas, licencias, normas técnicas, entre otros.",categoria:"gatt",palabrasClave:["obstáculos","cuotas","licencias","normas técnicas","distintos"]},
+  {termino:"Transparencia (principio OMC)",definicion:"Obligación general de los miembros de notificar sus políticas y reglamentos comerciales a la OMC.",categoria:"gatt",palabrasClave:["notificar","políticas","reglamentos","OMC","obligación"]},
+  {termino:"Examen de políticas comerciales",definicion:"Mecanismo de la OMC para revisar periódicamente las políticas comerciales de los miembros.",categoria:"gatt",palabrasClave:["mecanismo","revisar","periódicamente","políticas","miembros"]},
+  {termino:"Acuerdos comerciales preferenciales",definicion:"Tratados entre países que dan trato mejor que NMF; permitidos bajo ciertas condiciones del GATT.",categoria:"gatt",palabrasClave:["mejor que NMF","permitidos","condiciones","GATT","tratados"]},
+  {termino:"Aranceles ad valorem",definicion:"Derechos de importación calculados como porcentaje del valor del producto.",categoria:"gatt",palabrasClave:["porcentaje","valor","producto","importación","calculados"]},
+  {termino:"Subsidio agrícola a la exportación",definicion:"Apoyo estatal condicionado a exportar productos agrícolas; sujeto a compromisos de reducción en la OMC.",categoria:"gatt",palabrasClave:["condicionado","exportar","agrícolas","reducción","OMC"]},
+  {termino:"Caja ámbar (agricultura)",definicion:"Subvenciones agrícolas que distorsionan el comercio y están sujetas a límites y compromisos de reducción.",categoria:"gatt",palabrasClave:["distorsionan","límites","reducción","compromisos","sujetas"]},
+  {termino:"Caja verde (agricultura)",definicion:"Subsidios agrícolas que no distorsionan el comercio y están generalmente permitidos.",categoria:"gatt",palabrasClave:["no distorsionan","permitidos","agrícolas","generalmente"]},
+
+  // ── AGCS / GATS ───────────────────────────────────────────────
+  {termino:"AGCS (GATS)",definicion:"Acuerdo General sobre el Comercio de Servicios; primer y único marco multilateral que regula el comercio de servicios.",categoria:"gats",palabrasClave:["servicios","primer","único","multilateral","regula"]},
+  {termino:"Modo 1: Comercio transfronterizo",definicion:"Servicio que cruza la frontera sin desplazamiento del consumidor ni del proveedor (ej. consultoría en línea).",categoria:"gats",palabrasClave:["cruza","frontera","sin desplazamiento","consumidor","proveedor"]},
+  {termino:"Modo 2: Consumo en el extranjero",definicion:"El consumidor viaja al país proveedor para recibir el servicio (ej. turismo, estudiantes en el extranjero).",categoria:"gats",palabrasClave:["consumidor viaja","proveedor","turismo","extranjero","recibir"]},
+  {termino:"Modo 3: Presencia comercial",definicion:"Una empresa establece filial o sucursal en otro país para prestar servicios (ej. banco extranjero).",categoria:"gats",palabrasClave:["filial","sucursal","otro país","prestar servicios","empresa"]},
+  {termino:"Modo 4: Presencia de personas físicas",definicion:"Personas se desplazan temporalmente al extranjero para prestar servicios (ej. ingenieros, consultores).",categoria:"gats",palabrasClave:["personas","temporalmente","extranjero","prestar servicios"]},
+  {termino:"Listas de compromisos específicos",definicion:"Documentos en que cada país indica los sectores de servicios que abre al comercio y en qué condiciones.",categoria:"gats",palabrasClave:["sectores","abre","comercio","condiciones","indica"]},
+  {termino:"Exenciones NMF (GATS)",definicion:"Excepciones registradas por países para dar trato preferencial a socios específicos sin extenderlo a todos.",categoria:"gats",palabrasClave:["excepciones","preferencial","socios","sin extenderlo","todos"]},
+  {termino:"Servicios prestados en ejercicio de autoridad gubernamental",definicion:"Servicios excluidos del AGCS (policía, justicia, administración pública) porque no se ofrecen en el mercado.",categoria:"gats",palabrasClave:["excluidos","policía","justicia","mercado","AGCS"]},
+  {termino:"Servicios con actividad comercial",definicion:"Servicios públicos que compiten con empresas privadas (hospitales privados, universidades privadas) y sí pueden quedar dentro del AGCS.",categoria:"gats",palabrasClave:["públicos","compiten","privadas","AGCS","hospitales"]},
+  {termino:"Liberalización progresiva (AGCS)",definicion:"Principio de que los países van abriendo gradualmente sus mercados de servicios mediante rondas de negociación.",categoria:"gats",palabrasClave:["gradualmente","servicios","rondas","negociación","abriendo"]},
+  {termino:"Reconocimiento mutuo (AGCS)",definicion:"Posibilidad de que países reconozcan títulos y certificaciones extranjeras para facilitar la movilidad de profesionales.",categoria:"gats",palabrasClave:["títulos","certificaciones","extranjeras","movilidad","profesionales"]},
+  {termino:"Anexo de movilidad de personas (AGCS)",definicion:"Regula la prestación temporal de servicios por personas físicas, respetando normas migratorias.",categoria:"gats",palabrasClave:["temporal","personas físicas","migratorias","prestación","servicios"]},
+  {termino:"Anexo de servicios financieros (AGCS)",definicion:"Permite medidas cautelares para proteger la estabilidad del sistema financiero.",categoria:"gats",palabrasClave:["medidas cautelares","estabilidad","financiero","proteger"]},
+  {termino:"Anexo de telecomunicaciones (AGCS)",definicion:"Obliga a garantizar acceso a infraestructura de telecomunicaciones para que las empresas puedan funcionar.",categoria:"gats",palabrasClave:["infraestructura","telecomunicaciones","acceso","funcionar","garantizar"]},
+  {termino:"Transporte aéreo (excluido AGCS)",definicion:"Sector en gran parte excluido del AGCS; solo se cubre mantenimiento y reparación de aeronaves.",categoria:"gats",palabrasClave:["excluido","mantenimiento","reparación","aeronaves","aéreo"]},
+  {termino:"Transparencia (AGCS)",definicion:"Obligación de los países de publicar claramente sus reglamentaciones sobre servicios.",categoria:"gats",palabrasClave:["publicar","reglamentaciones","servicios","obligación"]},
+  {termino:"Transferencias monetarias (AGCS)",definicion:"Los países no deben restringir los pagos internacionales relacionados con compromisos de servicios.",categoria:"gats",palabrasClave:["no restringir","pagos internacionales","compromisos","servicios"]},
+
+  // ── ADPIC / TRIPS ─────────────────────────────────────────────
+  {termino:"ADPIC / TRIPS",definicion:"Acuerdo sobre los Aspectos de los Derechos de Propiedad Intelectual relacionados con el Comercio; norma mínima de protección en la OMC.",categoria:"adpic",palabrasClave:["propiedad intelectual","comercio","mínima","OMC","derechos"]},
+  {termino:"Derecho de autor",definicion:"Protege obras creativas o artísticas (libros, música, software) durante la vida del autor más 50-70 años.",categoria:"adpic",palabrasClave:["obras","artísticas","50 años","70 años","autor"]},
+  {termino:"Patente",definicion:"Protege invenciones o soluciones técnicas nuevas por un período de 20 años, previa solicitud y examen.",categoria:"adpic",palabrasClave:["invenciones","20 años","solicitud","examen","técnicas"]},
+  {termino:"Marca registrada",definicion:"Signo que distingue productos o servicios de una empresa; protegida por períodos de 10 años renovables.",categoria:"adpic",palabrasClave:["signo","distingue","empresa","10 años","renovables"]},
+  {termino:"Indicación geográfica",definicion:"Nombre o signo que identifica un producto por su origen geográfico (ej. Champagne, Tequila).",categoria:"adpic",palabrasClave:["origen geográfico","nombre","producto","Champagne","Tequila"]},
+  {termino:"Diseño industrial",definicion:"Aspecto ornamental o estético de un producto protegido como propiedad intelectual.",categoria:"adpic",palabrasClave:["ornamental","estético","producto","propiedad intelectual"]},
+  {termino:"Información no divulgada (secretos comerciales)",definicion:"Información confidencial de valor comercial protegida contra divulgación desleal.",categoria:"adpic",palabrasClave:["confidencial","valor comercial","divulgación desleal","protegida"]},
+  {termino:"Derechos conexos",definicion:"Derechos de intérpretes, productores de fonogramas y organismos de radiodifusión; regulados por el Convenio de Roma.",categoria:"adpic",palabrasClave:["intérpretes","fonogramas","radiodifusión","Convenio de Roma"]},
+  {termino:"Convenio de París",definicion:"Tratado de 1883 que regula patentes, marcas y diseños industriales; incorporado en el ADPIC.",categoria:"adpic",palabrasClave:["1883","patentes","marcas","diseños","ADPIC"]},
+  {termino:"Convenio de Berna",definicion:"Tratado de 1886 sobre obras literarias y artísticas; sus estándares son parte del ADPIC.",categoria:"adpic",palabrasClave:["1886","literarias","artísticas","ADPIC","estándares"]},
+  {termino:"Tratado IPIC",definicion:"Tratado de 1989 que protege topografías de circuitos integrados (diseños de semiconductores).",categoria:"adpic",palabrasClave:["1989","topografías","circuitos integrados","semiconductores"]},
+  {termino:"Mecanismos de cumplimiento (ADPIC)",definicion:"Obligación de los países de contar con tribunales y procedimientos para hacer valer los derechos de PI.",categoria:"adpic",palabrasClave:["tribunales","procedimientos","hacer valer","PI","obligación"]},
+  {termino:"Períodos transitorios ADPIC",definicion:"Plazos adicionales otorgados a países en desarrollo y menos adelantados para adaptar su legislación.",categoria:"adpic",palabrasClave:["plazos","desarrollo","menos adelantados","legislación","adaptar"]},
+  {termino:"Piratería",definicion:"Reproducción no autorizada de obras protegidas por derechos de autor a escala comercial.",categoria:"adpic",palabrasClave:["no autorizada","obras","derechos de autor","comercial","reproducción"]},
+  {termino:"Falsificación de marcas",definicion:"Uso de una marca registrada ajena sin autorización; el ADPIC obliga a combatirla.",categoria:"adpic",palabrasClave:["marca registrada","sin autorización","ADPIC","combatirla"]},
+  {termino:"Solución de diferencias en propiedad intelectual",definicion:"Disputas sobre PI entre países miembros pueden resolverse mediante el sistema OSD de la OMC.",categoria:"adpic",palabrasClave:["PI","OSD","OMC","resolverse","miembros"]},
+  {termino:"Propiedad industrial",definicion:"Rama de la PI que protege patentes, marcas, diseños industriales e indicaciones geográficas.",categoria:"adpic",palabrasClave:["PI","patentes","marcas","diseños","indicaciones geográficas"]},
+  {termino:"Protección mínima (ADPIC)",definicion:"El acuerdo establece estándares mínimos que todos los miembros deben garantizar; pueden dar mayor protección.",categoria:"adpic",palabrasClave:["mínimos","miembros","garantizar","mayor protección","estándares"]},
+  {termino:"Agotamiento de derechos",definicion:"Doctrina que determina si el titular de un derecho de PI puede controlar la reventa del producto tras la primera venta.",categoria:"adpic",palabrasClave:["titular","PI","controlar","reventa","primera venta"]},
+  {termino:"Licencia compulsoria",definicion:"Autorización gubernamental para usar una patente sin consentimiento del titular, permitida en casos de emergencia.",categoria:"adpic",palabrasClave:["gubernamental","patente","sin consentimiento","titular","emergencia"]},
+  {termino:"Registro de marcas",definicion:"Requisito formal ante la autoridad competente para obtener protección de una marca comercial.",categoria:"adpic",palabrasClave:["formal","autoridad","protección","marca","competente"]},
+  {termino:"Software como objeto de derechos de autor",definicion:"El ADPIC, siguiendo el Convenio de Berna, protege los programas de computadora como obras literarias.",categoria:"adpic",palabrasClave:["ADPIC","Convenio de Berna","programas","computadora","literarias"]},
+
+  // ── OTC ───────────────────────────────────────────────────────
+  {termino:"OTC (Acuerdo sobre Obstáculos Técnicos al Comercio)",definicion:"Norma que busca evitar que reglamentos, normas y procedimientos de certificación creen barreras innecesarias.",categoria:"otc",palabrasClave:["reglamentos","certificación","barreras innecesarias","normas","evitar"]},
+  {termino:"Reglamento técnico",definicion:"Norma obligatoria que establece características de un producto (ej. requisitos de seguridad eléctrica).",categoria:"otc",palabrasClave:["obligatoria","características","producto","seguridad","requisitos"]},
+  {termino:"Norma (standard)",definicion:"Regla voluntaria aplicada por organismos de normalización (ej. estándares de calidad o etiquetado).",categoria:"otc",palabrasClave:["voluntaria","normalización","estándares","calidad","etiquetado"]},
+  {termino:"Evaluación de la conformidad",definicion:"Procedimientos (certificaciones, pruebas de laboratorio) para verificar que un producto cumple las normas.",categoria:"otc",palabrasClave:["certificaciones","laboratorio","verificar","normas","procedimientos"]},
+  {termino:"No discriminación en OTC",definicion:"Principio que impide exigir pruebas adicionales solo a productos importados; deben recibir trato igual.",categoria:"otc",palabrasClave:["impide","importados","trato igual","pruebas","principio"]},
+  {termino:"Normas internacionales (OTC)",definicion:"El acuerdo promueve usar estándares internacionales para evitar que las normas nacionales se conviertan en barreras.",categoria:"otc",palabrasClave:["estándares internacionales","normas nacionales","barreras","promueve"]},
+  {termino:"Transparencia en OTC",definicion:"Obligación de los países de notificar con anticipación a la OMC cualquier nuevo requisito técnico.",categoria:"otc",palabrasClave:["notificar","anticipación","OMC","requisito técnico"]},
+  {termino:"Obstáculos técnicos innecesarios",definicion:"Restricciones al comercio derivadas de normas técnicas que van más allá de lo necesario para cumplir un objetivo legítimo.",categoria:"otc",palabrasClave:["más allá","objetivo legítimo","normas técnicas","restricciones"]},
+  {termino:"Organismos de normalización",definicion:"Entidades que desarrollan y publican normas voluntarias (ej. ISO, IEC).",categoria:"otc",palabrasClave:["entidades","normas voluntarias","ISO","IEC","publican"]},
+  {termino:"Procedimiento de certificación",definicion:"Proceso formal que verifica si un producto cumple requisitos específicos antes de ser comercializado.",categoria:"otc",palabrasClave:["formal","verifica","requisitos","comercializado","producto"]},
+];
+
+/* ════════════════════════════════════════════════════════════════
+   ETIQUETAS DE CATEGORÍAS
+════════════════════════════════════════════════════════════════ */
+const CAT_LABELS = {
+  dumping:      "Antidumping",
+  subvenciones: "Subvenciones",
+  salvaguardias:"Salvaguardias",
+  diferencias:  "Sol. Diferencias",
+  gatt:         "GATT / OMC",
+  gats:         "AGCS/GATS",
+  adpic:        "ADPIC/TRIPS",
+  otc:          "OTC"
+};
+
+/* ════════════════════════════════════════════════════════════════
+   ESTADO DEL JUEGO
+════════════════════════════════════════════════════════════════ */
+let state = {};
+
+function defaultState() {
+  return {
+    mode: 'normal',        // 'normal' | 'exam' | 'speed'
+    filterCats: [],        // [] = todos
+    queue: [],             // índices de conceptos en orden
+    queuePos: 0,           // posición actual en la cola
+    score: 0,
+    streak: 0,
+    lives: 3,
+    answered: 0,           // cuántos respondidos
+    correct: 0,            // cuántos con ≥50%
+    failed: [],            // {termino, definicion} fallados
+    // Repetición espaciada: mapa index → {hits, misses, nextAt}
+    spaced: {},
+    timerSec: 60,
+    timerLeft: 60,
+    timerInterval: null,
+    phase: 'answering',    // 'answering' | 'revealed'
+    currentConcept: null,
+  };
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MÚSICA CON WEB AUDIO API  (estilo quiz dramático)
+════════════════════════════════════════════════════════════════ */
+let audioCtx = null;
+let musicNodes = [];
+let musicPlaying = false;
+
+function createAudioContext() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+}
+
+function playBackgroundMusic() {
+  if (musicPlaying || !audioCtx) return;
+  musicPlaying = true;
+
+  // Bombo lento, pad de cuerdas sintético y arpegios
+  const masterGain = audioCtx.createGain();
+  masterGain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+  masterGain.connect(audioCtx.destination);
+
+  // Compressor
+  const comp = audioCtx.createDynamicsCompressor();
+  comp.connect(masterGain);
+
+  const BPM = 72;
+  const beat = 60 / BPM;
+
+  // Pad base (drone)
+  function makePad(freq, dur) {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, audioCtx.currentTime);
+    g.gain.linearRampToValueAtTime(0.08, audioCtx.currentTime + 0.5);
+    g.gain.linearRampToValueAtTime(0.06, audioCtx.currentTime + dur - 0.5);
+    g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + dur);
+    osc.connect(g); g.connect(comp);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+    musicNodes.push(osc, g);
+  }
+
+  makePad(55,  999); // A1
+  makePad(110, 999); // A2
+  makePad(165, 999); // E3
+
+  // Arpegio de notas (A menor pentatónico)
+  const notes = [220, 261.6, 329.6, 440, 523.25, 440, 329.6, 261.6];
+  let t = audioCtx.currentTime + 1;
+
+  function scheduleArp() {
+    if (!musicPlaying) return;
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const g   = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const start = t + i * beat * 0.5;
+      g.gain.setValueAtTime(0, start);
+      g.gain.linearRampToValueAtTime(0.05, start + 0.05);
+      g.gain.linearRampToValueAtTime(0, start + beat * 0.45);
+      osc.connect(g); g.connect(comp);
+      osc.start(start); osc.stop(start + beat * 0.5);
+      musicNodes.push(osc, g);
+    });
+    t += notes.length * beat * 0.5;
+    setTimeout(scheduleArp, (notes.length * beat * 0.5 - 0.5) * 1000);
+  }
+  scheduleArp();
+
+  // Bombo
+  function kick(when) {
+    if (!musicPlaying) return;
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.3, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3) * 0.7;
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.4, when);
+    g.gain.linearRampToValueAtTime(0, when + 0.15);
+    src.connect(g); g.connect(comp);
+    src.start(when);
+    musicNodes.push(src, g);
+  }
+
+  function scheduleKicks(start) {
+    if (!musicPlaying) return;
+    for (let i = 0; i < 8; i++) kick(start + i * beat);
+    setTimeout(() => scheduleKicks(start + 8 * beat), 8 * beat * 1000 - 500);
+  }
+  scheduleKicks(audioCtx.currentTime + 0.5);
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  musicNodes.forEach(n => { try { n.stop && n.stop(); n.disconnect && n.disconnect(); } catch(e){} });
+  musicNodes = [];
+}
+
+function playSfx(type) {
+  if (!audioCtx) return;
+  const g = audioCtx.createGain();
+  const comp = audioCtx.createDynamicsCompressor();
+  g.connect(comp); comp.connect(audioCtx.destination);
+
+  if (type === 'correct') {
+    // Ascending arpeggio
+    [523, 659, 784, 1046].forEach((f, i) => {
+      const o = audioCtx.createOscillator();
+      o.type = 'sine'; o.frequency.value = f;
+      const og = audioCtx.createGain();
+      const t = audioCtx.currentTime + i * 0.08;
+      og.gain.setValueAtTime(0, t);
+      og.gain.linearRampToValueAtTime(0.25, t + 0.03);
+      og.gain.linearRampToValueAtTime(0, t + 0.15);
+      o.connect(og); og.connect(g);
+      o.start(t); o.stop(t + 0.2);
+    });
+  } else if (type === 'wrong') {
+    // Descending buzz
+    [300, 220].forEach((f, i) => {
+      const o = audioCtx.createOscillator();
+      o.type = 'sawtooth'; o.frequency.value = f;
+      const og = audioCtx.createGain();
+      const t = audioCtx.currentTime + i * 0.12;
+      og.gain.setValueAtTime(0.2, t);
+      og.gain.linearRampToValueAtTime(0, t + 0.25);
+      o.connect(og); og.connect(g);
+      o.start(t); o.stop(t + 0.3);
+    });
+  } else if (type === 'perfect') {
+    // Fanfare
+    [523, 659, 784, 1046, 1318].forEach((f, i) => {
+      const o = audioCtx.createOscillator();
+      o.type = 'square'; o.frequency.value = f;
+      const og = audioCtx.createGain();
+      const t = audioCtx.currentTime + i * 0.06;
+      og.gain.setValueAtTime(0, t);
+      og.gain.linearRampToValueAtTime(0.15, t + 0.02);
+      og.gain.linearRampToValueAtTime(0, t + 0.2);
+      o.connect(og); og.connect(g);
+      o.start(t); o.stop(t + 0.25);
+    });
+  } else if (type === 'tick') {
+    const o = audioCtx.createOscillator();
+    o.type = 'sine'; o.frequency.value = 880;
+    const og = audioCtx.createGain();
+    og.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    og.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.04);
+    o.connect(og); og.connect(g);
+    o.start(); o.stop(audioCtx.currentTime + 0.05);
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ALMACENAMIENTO LOCAL
+════════════════════════════════════════════════════════════════ */
+function saveRecord(score) {
+  const prev = parseInt(localStorage.getItem('omcmaster_record') || '0');
+  if (score > prev) localStorage.setItem('omcmaster_record', score);
+}
+
+function getRecord() {
+  return parseInt(localStorage.getItem('omcmaster_record') || '0');
+}
+
+function saveMastered(spaced) {
+  let count = 0;
+  Object.values(spaced).forEach(s => { if ((s.hits||0) >= 3) count++; });
+  localStorage.setItem('omcmaster_mastered', count);
+}
+
+function getMastered() {
+  return parseInt(localStorage.getItem('omcmaster_mastered') || '0');
+}
+
+/* ════════════════════════════════════════════════════════════════
+   SELECCIÓN DE MODO Y CATEGORÍA
+════════════════════════════════════════════════════════════════ */
+let selectedMode = 'normal';
+let selectedCats = [];
+
+function selectMode(mode) {
+  selectedMode = mode;
+  document.querySelectorAll('.mode-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.mode === mode);
+  });
+}
+
+function buildCatFilter() {
+  const wrap = document.getElementById('cat-filter-wrap');
+  // Botón "Todos"
+  const all = document.createElement('button');
+  all.className = 'cat-btn active';
+  all.textContent = 'Todos';
+  all.dataset.cat = 'all';
+  all.onclick = () => toggleCat('all');
+  wrap.appendChild(all);
+
+  Object.entries(CAT_LABELS).forEach(([k, v]) => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn';
+    btn.textContent = v;
+    btn.dataset.cat = k;
+    btn.onclick = () => toggleCat(k);
+    wrap.appendChild(btn);
+  });
+}
+
+function toggleCat(cat) {
+  if (cat === 'all') {
+    selectedCats = [];
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
+    return;
+  }
+  const idx = selectedCats.indexOf(cat);
+  if (idx === -1) selectedCats.push(cat);
+  else selectedCats.splice(idx, 1);
+
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    if (b.dataset.cat === 'all') b.classList.toggle('active', selectedCats.length === 0);
+    else b.classList.toggle('active', selectedCats.includes(b.dataset.cat));
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════
+   LÓGICA DE COLA CON REPETICIÓN ESPACIADA
+════════════════════════════════════════════════════════════════ */
+function buildQueue(conceptos, spaced, filterCats) {
+  // Filtrar por categoría
+  let pool = conceptos
+    .map((c, i) => ({ ...c, idx: i }))
+    .filter(c => filterCats.length === 0 || filterCats.includes(c.categoria));
+
+  // Ordenar: primero los fallados/poco practicados, luego el resto
+  pool.sort((a, b) => {
+    const sa = spaced[a.idx] || { hits: 0, misses: 0 };
+    const sb = spaced[b.idx] || { hits: 0, misses: 0 };
+    const scoreA = (sa.hits || 0) - (sa.misses || 0) * 2;
+    const scoreB = (sb.hits || 0) - (sb.misses || 0) * 2;
+    return scoreA - scoreB;
+  });
+
+  // Mezclar los primeros 20 y el resto
+  const top = pool.slice(0, 20).sort(() => Math.random() - 0.5);
+  const rest = pool.slice(20).sort(() => Math.random() - 0.5);
+  return [...top, ...rest].map(c => c.idx);
+}
+
+/* Insertar un concepto fallado de vuelta en la cola (pronto) */
+function reinsertFailed(idx) {
+  const pos = state.queuePos;
+  const insertAt = pos + 2 + Math.floor(Math.random() * 3); // 2–4 posiciones adelante
+  const safeAt = Math.min(insertAt, state.queue.length);
+  state.queue.splice(safeAt, 0, idx);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   INICIO DEL JUEGO
+════════════════════════════════════════════════════════════════ */
+function startGame() {
+  createAudioContext();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  playBackgroundMusic();
+
+  state = defaultState();
+  state.mode = selectedMode;
+  state.filterCats = [...selectedCats];
+  state.timerSec = selectedMode === 'speed' ? 30 : 60;
+
+  // Cargar estado de repetición espaciada
+  try {
+    state.spaced = JSON.parse(localStorage.getItem('omcmaster_spaced') || '{}');
+  } catch(e) { state.spaced = {}; }
+
+  // Si modo speed: solo conceptos con ≥1 error
+  let pool = CONCEPTOS;
+  if (state.mode === 'speed') {
+    const hasErr = Object.entries(state.spaced)
+      .filter(([,v]) => (v.misses||0) > 0)
+      .map(([k]) => parseInt(k));
+    if (hasErr.length >= 5) {
+      pool = hasErr.map(i => CONCEPTOS[i]).filter(Boolean);
+    }
+  }
+
+  state.queue = buildQueue(pool === CONCEPTOS ? CONCEPTOS : pool, state.spaced, state.filterCats);
+  if (state.queue.length === 0) {
+    state.queue = buildQueue(CONCEPTOS, state.spaced, []);
+  }
+
+  showScreen('game');
+  loadConcept();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   PANTALLA DE JUEGO
+════════════════════════════════════════════════════════════════ */
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+}
+
+function loadConcept() {
+  if (state.queuePos >= state.queue.length || state.lives <= 0) {
+    endGame();
+    return;
+  }
+
+  const idx = state.queue[state.queuePos];
+  state.currentConcept = { ...CONCEPTOS[idx], idx };
+  state.phase = 'answering';
+
+  // Actualizar UI
+  const total = state.queue.length;
+  const done  = state.queuePos;
+  document.getElementById('prog-text').textContent = `Concepto ${done + 1} de ${total}`;
+  document.getElementById('prog-pct').textContent = Math.round(done / total * 100) + '%';
+  document.getElementById('prog-fill').style.width = (done / total * 100) + '%';
+
+  const c = state.currentConcept;
+  document.getElementById('concept-num').textContent = `#${idx + 1}`;
+  document.getElementById('concept-term').textContent = c.termino;
+  document.getElementById('concept-cat').innerHTML = `<span class="tag tag-${c.categoria}">${CAT_LABELS[c.categoria] || c.categoria}</span>`;
+
+  // Hint con cantidad de palabras clave
+  const hint = state.mode === 'exam' || state.mode === 'speed'
+    ? ''
+    : `Pista: hay ${c.palabrasClave.length} ideas clave importantes.`;
+  document.getElementById('concept-hint').textContent = hint;
+
+  // Limpiar respuesta y resultado
+  const inp = document.getElementById('answer-input');
+  inp.value = '';
+  inp.classList.remove('locked');
+  inp.focus();
+  document.getElementById('result-panel').style.display = 'none';
+
+  // Botones
+  document.getElementById('btn-submit').style.display = '';
+  document.getElementById('btn-skip').style.display = '';
+
+  // Vidas
+  renderLives();
+
+  // Temporizador
+  if (state.mode !== 'normal') {
+    startTimer();
+  } else {
+    document.getElementById('timer-wrap').style.display = 'none';
+  }
+}
+
+function renderLives() {
+  const el = document.getElementById('hud-lives');
+  el.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const span = document.createElement('span');
+    span.className = 'life' + (i >= state.lives ? ' lost' : '');
+    span.textContent = '❤️';
+    el.appendChild(span);
+  }
+}
+
+function updateHUD() {
+  document.getElementById('hud-score').textContent = state.score.toLocaleString();
+  const streakEl = document.getElementById('hud-streak');
+  streakEl.textContent = `🔥 ${state.streak} racha`;
+  if (state.streak >= 3) {
+    streakEl.style.borderColor = 'rgba(255,136,68,0.6)';
+    streakEl.style.color = '#ff8844';
+  } else {
+    streakEl.style.borderColor = 'rgba(255,136,68,0.3)';
+    streakEl.style.color = state.streak > 0 ? '#ff8844' : '#9999bb';
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   TEMPORIZADOR
+════════════════════════════════════════════════════════════════ */
+function startTimer() {
+  clearInterval(state.timerInterval);
+  state.timerLeft = state.timerSec;
+  document.getElementById('timer-wrap').style.display = 'block';
+  renderTimer();
+  state.timerInterval = setInterval(() => {
+    state.timerLeft--;
+    if (state.timerLeft <= 5) playSfx('tick');
+    if (state.timerLeft <= 0) {
+      clearInterval(state.timerInterval);
+      // Tiempo agotado = incorrecto
+      submitAnswer(true);
+    } else {
+      renderTimer();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(state.timerInterval);
+}
+
+function renderTimer() {
+  const pct = state.timerLeft / state.timerSec * 100;
+  const fill = document.getElementById('timer-fill');
+  const txt  = document.getElementById('timer-text');
+  fill.style.width = pct + '%';
+  const danger = state.timerLeft <= 10;
+  fill.classList.toggle('danger', danger);
+  txt.classList.toggle('danger', danger);
+  txt.textContent = state.timerLeft + 's';
+}
+
+/* ════════════════════════════════════════════════════════════════
+   EVALUACIÓN DE RESPUESTA
+════════════════════════════════════════════════════════════════ */
+function normalizeText(t) {
+  return t.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // quitar tildes
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function evaluateAnswer(userAnswer, palabrasClave) {
+  const normAnswer = normalizeText(userAnswer);
+  const results = palabrasClave.map(kw => {
+    const normKw = normalizeText(kw);
+    // Coincidencia exacta o palabras individuales
+    const kwParts = normKw.split(' ').filter(p => p.length > 2);
+    const hit = normAnswer.includes(normKw) ||
+      kwParts.every(p => normAnswer.includes(p));
+    return { kw, hit };
+  });
+  const hits = results.filter(r => r.hit).length;
+  const pct  = palabrasClave.length > 0 ? Math.round(hits / palabrasClave.length * 100) : 0;
+  return { results, hits, total: palabrasClave.length, pct };
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ENVIAR RESPUESTA
+════════════════════════════════════════════════════════════════ */
+function submitAnswer(timeOut = false) {
+  if (state.phase !== 'answering') return;
+  stopTimer();
+  state.phase = 'revealed';
+
+  const c   = state.currentConcept;
+  const inp = document.getElementById('answer-input');
+  const userAnswer = timeOut ? '' : inp.value;
+  inp.classList.add('locked');
+
+  // Evaluar
+  const eval_ = evaluateAnswer(userAnswer, c.palabrasClave);
+
+  // Puntaje base
+  let pts = 0;
+  let perfLabel = '';
+  let perfClass = '';
+
+  if (eval_.pct >= 80) {
+    pts = 100;
+    perfLabel = '🏆 ¡Excelente!';
+    perfClass = 'perfect';
+    state.streak++;
+    state.correct++;
+    playSfx(eval_.pct === 100 ? 'perfect' : 'correct');
+  } else if (eval_.pct >= 50) {
+    pts = 50;
+    perfLabel = '✅ Bien';
+    perfClass = 'good';
+    state.streak++;
+    state.correct++;
+    playSfx('correct');
+  } else {
+    pts = userAnswer.trim().length > 0 ? 20 : 0;
+    perfLabel = timeOut ? '⏰ ¡Tiempo!' : '❌ Incompleto';
+    perfClass = 'poor';
+    state.streak = 0;
+    state.lives = Math.max(0, state.lives - 1);
+    renderLives();
+    // Guardar como fallado para lista final
+    if (!state.failed.find(f => f.termino === c.termino)) {
+      state.failed.push({ termino: c.termino, definicion: c.definicion });
+    }
+    playSfx('wrong');
+    // Shake en la tarjeta
+    const card = document.getElementById('concept-card');
+    card.style.animation = 'shake 0.4s ease';
+    setTimeout(() => card.style.animation = '', 400);
+  }
+
+  // Multiplicador de racha
+  const multiplier = state.streak >= 5 ? 2 : state.streak >= 3 ? 1.5 : 1;
+  const finalPts = Math.round(pts * multiplier);
+  state.score += finalPts;
+  state.answered++;
+
+  // Puntos flotantes
+  if (finalPts > 0) showFloatPts('+' + finalPts);
+
+  updateHUD();
+
+  // Actualizar estado espaciado
+  const si = c.idx.toString();
+  if (!state.spaced[si]) state.spaced[si] = { hits: 0, misses: 0 };
+  if (eval_.pct >= 50) state.spaced[si].hits++;
+  else {
+    state.spaced[si].misses++;
+    reinsertFailed(c.idx); // vuelve a aparecer
+  }
+  localStorage.setItem('omcmaster_spaced', JSON.stringify(state.spaced));
+
+  // Mostrar panel de resultado
+  const panel = document.getElementById('result-panel');
+  panel.style.display = 'block';
+
+  document.getElementById('result-score').textContent = eval_.pct + '%';
+  document.getElementById('result-score').className = 'result-score ' + perfClass;
+  document.getElementById('result-label').textContent = perfLabel +
+    (multiplier > 1 ? ` (×${multiplier} racha!)` : '') +
+    (finalPts > 0 ? ` · +${finalPts} pts` : '');
+
+  // Definición correcta
+  document.getElementById('correct-def').textContent = c.definicion;
+
+  // Palabras clave
+  const kwWrap = document.getElementById('keywords-wrap');
+  kwWrap.innerHTML = '';
+  eval_.results.forEach(r => {
+    const span = document.createElement('span');
+    span.className = 'kw ' + (r.hit ? 'hit' : 'miss');
+    span.innerHTML = (r.hit ? '✓ ' : '✗ ') + r.kw;
+    kwWrap.appendChild(span);
+  });
+
+  // Mensaje de retroalimentación
+  const miss = eval_.results.filter(r => !r.hit).map(r => r.kw);
+  let msg = '';
+  if (eval_.pct === 100) msg = '✨ Definición perfecta. ¡Sigue así!';
+  else if (miss.length > 0 && eval_.pct >= 50) msg = `Le faltaron mencionar: ${miss.slice(0, 3).join(', ')}.`;
+  else if (timeOut) msg = '⏰ El tiempo se acabó. Intenta responder más rápido.';
+  else if (eval_.pct < 50 && eval_.pct > 0) msg = `Solo capturaste ${eval_.hits} de ${eval_.total} ideas. Estudia esta definición.`;
+  else if (eval_.pct === 0) msg = 'Intenta memorizar las ideas principales de esta definición.';
+  document.getElementById('feedback-msg').textContent = msg;
+
+  // Ocultar botones de respuesta
+  document.getElementById('btn-submit').style.display = 'none';
+  document.getElementById('btn-skip').style.display  = 'none';
+
+  // Si quedan 0 vidas, cambiar botón siguiente
+  if (state.lives <= 0) {
+    document.getElementById('btn-next').textContent = '📊 Ver resultados';
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   SIGUIENTE CONCEPTO
+════════════════════════════════════════════════════════════════ */
+function nextConcept() {
+  if (state.lives <= 0) { endGame(); return; }
+  state.queuePos++;
+  loadConcept();
+}
+
+function skipConcept() {
+  if (state.phase !== 'answering') return;
+  state.streak = 0;
+  const c = state.currentConcept;
+  if (!state.failed.find(f => f.termino === c.termino)) {
+    state.failed.push({ termino: c.termino, definicion: c.definicion });
+  }
+  reinsertFailed(c.idx);
+  state.queuePos++;
+  loadConcept();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   PUNTOS FLOTANTES
+════════════════════════════════════════════════════════════════ */
+function showFloatPts(text) {
+  const el = document.createElement('div');
+  el.className = 'float-pts';
+  el.textContent = text;
+  // Posición: encima del score
+  const scoreEl = document.getElementById('hud-score');
+  const rect = scoreEl.getBoundingClientRect();
+  el.style.left = rect.left + 'px';
+  el.style.top  = rect.top + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   FIN DEL JUEGO
+════════════════════════════════════════════════════════════════ */
+function endGame() {
+  stopTimer();
+  stopMusic();
+  saveRecord(state.score);
+  saveMastered(state.spaced);
+
+  showScreen('end');
+
+  const pct = state.answered > 0 ? Math.round(state.correct / state.answered * 100) : 0;
+
+  // Trofeo
+  let trophy = '🏆';
+  let title   = '¡Ronda completada!';
+  let subtitle = '';
+  if (state.lives <= 0) { trophy = '💔'; title = '¡Sin vidas!'; subtitle = 'No te rindas, ¡vuelve a intentarlo!'; }
+  else if (pct >= 90)  { trophy = '🥇'; title = '¡Maestro OMC!'; subtitle = '¡Dominas los conceptos como un experto!'; }
+  else if (pct >= 70)  { trophy = '🥈'; title = '¡Muy bien!';    subtitle = 'Casi perfecto. Repasa los fallados.'; }
+  else if (pct >= 50)  { trophy = '🥉'; title = '¡Bien hecho!';  subtitle = 'Vas por buen camino. Practica más.'; }
+  else                  { trophy = '📚'; title = 'Sigue estudiando'; subtitle = 'Practica los conceptos fallados.'; }
+
+  document.getElementById('end-trophy').textContent   = trophy;
+  document.getElementById('end-title').textContent    = title;
+  document.getElementById('end-subtitle').textContent = subtitle;
+
+  // Estadísticas
+  const statsEl = document.getElementById('end-stats');
+  const stats = [
+    { num: state.score.toLocaleString(), lbl: '🏆 Puntos totales' },
+    { num: pct + '%',                     lbl: '✅ Precisión' },
+    { num: state.correct + '/' + state.answered, lbl: '📝 Respondidos bien' },
+    { num: getRecord().toLocaleString(),  lbl: '⭐ Récord' },
+  ];
+  statsEl.innerHTML = stats.map(s => `
+    <div class="end-stat">
+      <div class="end-stat-num">${s.num}</div>
+      <div class="end-stat-lbl">${s.lbl}</div>
+    </div>
+  `).join('');
+
+  // Lista de fallados
+  const failedSection = document.getElementById('failed-section');
+  const failedList    = document.getElementById('failed-list');
+  if (state.failed.length === 0) {
+    failedSection.style.display = 'none';
+  } else {
+    failedSection.style.display = 'block';
+    failedList.innerHTML = state.failed.slice(0, 20).map(f => `
+      <div class="failed-item">
+        <div class="failed-item-term">📌 ${f.termino}</div>
+        <div class="failed-item-def">${f.definicion}</div>
+      </div>
+    `).join('');
+  }
+
+  // Actualizar estadísticas del menú
+  updateMenuStats();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   NAVEGACIÓN
+════════════════════════════════════════════════════════════════ */
+function quitGame() {
+  document.getElementById('quit-modal').classList.add('open');
+}
+
+function confirmQuit() {
+  document.getElementById('quit-modal').classList.remove('open');
+  stopTimer();
+  stopMusic();
+  showScreen('menu');
+  updateMenuStats();
+}
+
+function cancelQuit() {
+  document.getElementById('quit-modal').classList.remove('open');
+}
+
+function restartGame() {
+  stopMusic();
+  startGame();
+}
+
+function goMenu() {
+  stopMusic();
+  showScreen('menu');
+  updateMenuStats();
+}
+
+function updateMenuStats() {
+  document.getElementById('stat-record').textContent   = getRecord().toLocaleString();
+  document.getElementById('stat-mastered').textContent = getMastered();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MODAL DE AYUDA
+════════════════════════════════════════════════════════════════ */
+function openHelp()  { document.getElementById('help-modal').classList.add('open'); }
+function closeHelp() { document.getElementById('help-modal').classList.remove('open'); }
+
+/* ════════════════════════════════════════════════════════════════
+   TECLADO: Enter para enviar
+════════════════════════════════════════════════════════════════ */
+document.getElementById('answer-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && e.ctrlKey) {
+    if (state.phase === 'answering') submitAnswer();
+    else if (state.phase === 'revealed') nextConcept();
+  }
+});
+
+/* ════════════════════════════════════════════════════════════════
+   INICIALIZACIÓN
+════════════════════════════════════════════════════════════════ */
+buildCatFilter();
+updateMenuStats();
+
+// Mostrar total de conceptos filtrados al cambiar categoría
+document.getElementById('stat-total').textContent = CONCEPTOS.length;
+
+</script>
+</body>
+</html>
